@@ -42,6 +42,8 @@
             content: 'اليوم';
             position: absolute;
             bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
             font-size: 8px;
             color: #6366f1;
             font-weight: 800;
@@ -99,6 +101,31 @@
             align-items: center;
             justify-content: center;
         }
+
+        .role-option {
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .role-option.selected {
+            border-color: #6366f1;
+            background-color: #f5f3ff;
+        }
+
+        .loading-spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 3px solid white;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
     </style>
 </head>
 <body class="h-screen flex">
@@ -118,16 +145,35 @@
 
     <!-- Entry Screen -->
     <div id="entry-screen">
-        <div class="bg-white w-full max-w-md p-10 rounded-[3rem] shadow-2xl text-center mx-4">
-            <div class="w-20 h-20 bg-indigo-100 text-indigo-600 rounded-3xl flex items-center justify-center mx-auto mb-6">
-                <i data-lucide="sparkles" size="40"></i>
+        <div class="bg-white w-full max-w-md p-8 rounded-[3rem] shadow-2xl text-center mx-4">
+            <div class="flex flex-col items-center mb-8">
+                <div class="w-20 h-20 bg-indigo-600 text-white rounded-[1.5rem] flex items-center justify-center mb-4 shadow-xl shadow-indigo-200">
+                    <i data-lucide="graduation-cap" size="40"></i>
+                </div>
+                <h1 class="text-3xl font-black text-indigo-600 tracking-tight">TELA CONNECT</h1>
+                <div class="h-1 w-12 bg-indigo-600 mt-2 rounded-full"></div>
             </div>
-            <h1 class="text-3xl font-black text-slate-800 mb-2">مرحباً بكِ مجدداً</h1>
-            <p class="text-slate-500 font-bold mb-8">سجلي دخولكِ للوصول لبياناتكِ المحدثة</p>
+
+            <h2 class="text-xl font-black text-slate-800 mb-2">أهلاً بك في فضاء التعلم</h2>
+            <p class="text-slate-500 font-bold mb-6 text-sm">خطوة واحدة تفصلك عن تنظيم رحلتك التعليمية</p>
+            
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div id="role-student" onclick="selectRole('student')" class="role-option selected p-4 rounded-2xl bg-slate-50 text-slate-600">
+                    <i data-lucide="user" class="mx-auto mb-2"></i>
+                    <span class="block font-black text-sm">طالب</span>
+                </div>
+                <div id="role-teacher" onclick="selectRole('teacher')" class="role-option p-4 rounded-2xl bg-slate-50 text-slate-600">
+                    <i data-lucide="briefcase" class="mx-auto mb-2"></i>
+                    <span class="block font-black text-sm">معلم</span>
+                </div>
+            </div>
+
             <input type="text" id="user-name-input" placeholder="اكتبي اسمكِ هنا..." 
                 class="w-full px-6 py-4 bg-slate-50 border-2 border-transparent focus:border-indigo-500 rounded-2xl outline-none font-bold text-center text-lg mb-4 transition-all">
-            <button onclick="joinApp()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-4 rounded-2xl font-black text-lg shadow-xl transition-all">
-                دخول النظام
+            
+            <button id="login-btn" onclick="joinApp()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-4 rounded-2xl font-black text-lg shadow-xl transition-all flex items-center justify-center gap-3">
+                <span id="btn-text">انضمام الآن</span>
+                <div id="login-loading" class="loading-spinner hidden"></div>
             </button>
         </div>
     </div>
@@ -157,8 +203,9 @@
         </nav>
 
         <div class="mt-auto p-4 bg-slate-50 rounded-2xl border border-slate-200">
-            <p class="text-[10px] font-black text-slate-400 mb-1 uppercase tracking-widest">الطالبة الحالية</p>
+            <p class="text-[10px] font-black text-slate-400 mb-1 uppercase tracking-widest" id="role-label">الطالبة الحالية</p>
             <p id="display-user-name" class="font-black text-slate-700 truncate text-lg"></p>
+            <button onclick="logout()" class="text-xs font-bold text-rose-500 mt-2 hover:underline">تسجيل الخروج</button>
         </div>
     </aside>
 
@@ -175,7 +222,7 @@
                 <div class="p-10 bg-gradient-to-l from-indigo-600 to-indigo-500 rounded-[3rem] text-white shadow-2xl relative overflow-hidden">
                     <div class="relative z-10">
                         <h1 class="text-4xl font-black mb-4">أهلاً، <span id="welcome-name"></span> 👋</h1>
-                        <p class="text-indigo-100 font-bold text-lg max-w-md">اليوم هو يوم رائع لتعلم شيء جديد. اطلعي على واجباتكِ المتبقية.</p>
+                        <p class="text-indigo-100 font-bold text-lg max-w-md">نحن سعداء بانضمامك إلينا اليوم. استمتع بتجربة تعليمية ذكية ومبسطة.</p>
                     </div>
                     <i data-lucide="rocket" class="absolute left-10 bottom-[-20px] w-48 h-48 text-white opacity-10"></i>
                 </div>
@@ -183,7 +230,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div class="glass-card p-8">
                         <h3 class="font-black text-xl mb-6 flex items-center gap-3">
-                            <i data-lucide="clock" class="text-orange-500"></i> ملخص اليوم
+                            <i data-lucide="clock" class="text-orange-500"></i> ملخص الإنجاز
                         </h3>
                         <div class="space-y-4">
                             <div class="flex items-center justify-between p-4 bg-slate-50 rounded-2xl">
@@ -198,8 +245,8 @@
                     </div>
                     <div class="glass-card p-8 bg-indigo-50/50 border-indigo-100">
                         <h3 class="font-black text-xl mb-4">اقتباس اليوم</h3>
-                        <p class="italic text-indigo-800 font-bold text-lg">"التعليم ليس ملء دلو، بل إيقاد نار."</p>
-                        <div class="mt-4 text-sm font-black text-indigo-400">— وليام بتلر ييتس</div>
+                        <p id="daily-quote" class="italic text-indigo-800 font-bold text-lg">"التعليم هو أقوى سلاح يمكنك استخدامه لتغيير العالم."</p>
+                        <div id="daily-quote-author" class="mt-4 text-sm font-black text-indigo-400">— نيلسون مانديلا</div>
                     </div>
                 </div>
             </div>
@@ -212,21 +259,22 @@
                         <div class="flex gap-4">
                             <input type="text" id="task-input" placeholder="ماذا عليكِ فعله اليوم؟" 
                                 class="flex-1 px-6 py-4 bg-slate-50 border-2 border-transparent focus:border-indigo-500 rounded-2xl font-bold outline-none">
-                            <button onclick="addTask()" class="bg-indigo-600 text-white px-8 rounded-2xl font-black hover:bg-indigo-700 transition-all">إضافة</button>
+                            <button id="add-task-btn" onclick="addTask()" class="bg-indigo-600 text-white px-8 rounded-2xl font-black hover:bg-indigo-700 transition-all flex items-center gap-2">
+                                <span>إضافة</span>
+                                <div id="add-loading" class="loading-spinner hidden" style="width:16px; height:16px;"></div>
+                            </button>
                         </div>
                     </div>
                     
                     <div id="tasks-list" class="space-y-4">
-                        <!-- Tasks go here -->
+                        <div class="text-center p-10 text-slate-400 font-bold">جاري تحميل الواجبات...</div>
                     </div>
                 </div>
             </div>
 
             <!-- Courses View -->
             <div id="view-courses" class="hidden">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-8" id="courses-grid">
-                    <!-- Courses loaded by JavaScript -->
-                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8" id="courses-grid"></div>
             </div>
 
             <!-- Calendar View -->
@@ -247,15 +295,159 @@
         </div>
     </main>
 
-    <script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, updateProfile, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, query, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firebase Configuration
+        const apiKey = ""; 
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
+            apiKey: apiKey,
+            authDomain: "test-app.firebaseapp.com",
+            projectId: "test-app",
+            storageBucket: "test-app.appspot.com",
+            messagingSenderId: "123",
+            appId: "1:123:web:123"
+        };
+        
+        let app, auth, db;
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+        } catch(e) {
+            console.warn("Firebase not initialized fully. App will run in offline mode.");
+        }
+
+        let currentUser = null;
         let tasks = [];
+        let selectedRole = 'student';
 
-        function joinApp() {
-            const name = document.getElementById('user-name-input').value.trim();
-            if (!name) return;
+        window.selectRole = (role) => {
+            selectedRole = role;
+            document.getElementById('role-student').classList.toggle('selected', role === 'student');
+            document.getElementById('role-teacher').classList.toggle('selected', role === 'teacher');
+        };
 
+        window.joinApp = async () => {
+            const nameInput = document.getElementById('user-name-input');
+            const name = nameInput.value.trim();
+            
+            if (!name) {
+                nameInput.style.borderColor = 'red';
+                setTimeout(() => nameInput.style.borderColor = 'transparent', 2000);
+                return;
+            }
+
+            const btn = document.getElementById('login-btn');
+            const loading = document.getElementById('login-loading');
+            const text = document.getElementById('btn-text');
+
+            btn.disabled = true;
+            loading.classList.remove('hidden');
+            text.classList.add('hidden');
+
+            try {
+                // محاولة تسجيل الدخول في Firebase إن وجد
+                if (auth) {
+                    if (!auth.currentUser) await signInAnonymously(auth);
+                    await updateProfile(auth.currentUser, { displayName: name });
+                    
+                    const userDocRef = doc(db, 'artifacts', appId, 'users', auth.currentUser.uid, 'settings', 'profile');
+                    await setDoc(userDocRef, { 
+                        name: name, 
+                        role: selectedRole,
+                        lastLogin: serverTimestamp() 
+                    }, { merge: true });
+                }
+            } catch (error) {
+                console.error("Firebase Auth Error:", error);
+                // نكمل حتى لو فشل Firebase لضمان عمل الزر
+            } finally {
+                initAppUI(name, selectedRole);
+                btn.disabled = false;
+                loading.classList.add('hidden');
+                text.classList.remove('hidden');
+            }
+        };
+
+        window.logout = async () => {
+            if (auth) await signOut(auth);
+            location.reload();
+        };
+
+        window.addTask = async () => {
+            const input = document.getElementById('task-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            if (auth && auth.currentUser) {
+                const btn = document.getElementById('add-task-btn');
+                const loading = document.getElementById('add-loading');
+                btn.disabled = true;
+                loading.classList.remove('hidden');
+
+                try {
+                    const tasksCol = collection(db, 'artifacts', appId, 'users', auth.currentUser.uid, 'tasks');
+                    await addDoc(tasksCol, { text: text, createdAt: serverTimestamp(), completed: false });
+                    input.value = '';
+                } catch (e) { console.error(e); }
+                finally {
+                    btn.disabled = false;
+                    loading.classList.add('hidden');
+                }
+            } else {
+                // Offline fallback
+                tasks.unshift({ id: Date.now().toString(), text: text });
+                renderTasks();
+                input.value = '';
+            }
+        };
+
+        window.deleteTask = async (taskId) => {
+            if (auth && auth.currentUser) {
+                try {
+                    const taskDoc = doc(db, 'artifacts', appId, 'users', auth.currentUser.uid, 'tasks', taskId);
+                    await deleteDoc(taskDoc);
+                } catch (e) { console.error(e); }
+            } else {
+                tasks = tasks.filter(t => t.id !== taskId);
+                renderTasks();
+            }
+        };
+
+        window.switchView = (viewId) => {
+            ['home', 'courses', 'tasks', 'calendar'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.add('hidden');
+                document.getElementById(`nav-${v}`).classList.remove('active');
+            });
+            document.getElementById(`view-${viewId}`).classList.remove('hidden');
+            document.getElementById(`nav-${viewId}`).classList.add('active');
+            
+            const titles = { 'home': 'لوحة التحكم', 'courses': 'المقررات التعليمية', 'tasks': 'الواجبات والمهام', 'calendar': 'تقويم الإنجاز' };
+            document.getElementById('view-title').innerText = titles[viewId];
+            lucide.createIcons();
+        };
+
+        window.openVideo = (id, title) => {
+            const modal = document.getElementById('video-modal');
+            const container = document.getElementById('video-frame-container');
+            document.getElementById('modal-title').innerText = title;
+            container.innerHTML = `<iframe src="https://www.youtube.com/embed/${id}?autoplay=1" frameborder="0" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+            modal.style.display = 'flex';
+        };
+
+        window.closeVideo = () => {
+            document.getElementById('video-modal').style.display = 'none';
+            document.getElementById('video-frame-container').innerHTML = '';
+        };
+
+        function initAppUI(name, role) {
             document.getElementById('display-user-name').innerText = name;
             document.getElementById('welcome-name').innerText = name;
+            document.getElementById('role-label').innerText = role === 'teacher' ? 'المعلم الحالي' : 'الطالبة الحالية';
             
             document.getElementById('entry-screen').style.display = 'none';
             document.getElementById('main-sidebar').classList.remove('hidden');
@@ -263,6 +455,7 @@
             
             updateDateAndCalendar();
             renderCourses();
+            renderTasks();
             lucide.createIcons();
         }
 
@@ -271,7 +464,6 @@
             const year = now.getFullYear();
             const month = now.getMonth();
             const today = now.getDate();
-            
             const options = { weekday: 'long', day: 'numeric', month: 'long' };
             document.getElementById('current-date-badge').innerText = now.toLocaleDateString('ar-EG', options);
             document.getElementById('today-num').innerText = today;
@@ -295,36 +487,6 @@
             }
         }
 
-        function switchView(viewId) {
-            ['home', 'courses', 'tasks', 'calendar'].forEach(v => {
-                document.getElementById(`view-${v}`).classList.add('hidden');
-                document.getElementById(`nav-${v}`).classList.remove('active');
-            });
-            document.getElementById(`view-${viewId}`).classList.remove('hidden');
-            document.getElementById(`nav-${viewId}`).classList.add('active');
-            
-            const titles = { 'home': 'لوحة التحكم', 'courses': 'المقررات التعليمية', 'tasks': 'الواجبات والمهام', 'calendar': 'تقويم الإنجاز' };
-            document.getElementById('view-title').innerText = titles[viewId];
-            
-            lucide.createIcons();
-        }
-
-        function addTask() {
-            const input = document.getElementById('task-input');
-            const text = input.value.trim();
-            if (!text) return;
-
-            const task = { id: Date.now(), text: text };
-            tasks.push(task);
-            input.value = '';
-            renderTasks();
-        }
-
-        function deleteTask(id) {
-            tasks = tasks.filter(t => t.id !== id);
-            renderTasks();
-        }
-
         function renderTasks() {
             const list = document.getElementById('tasks-list');
             const countBadge = document.getElementById('task-count-badge');
@@ -343,7 +505,7 @@
                             <div class="w-6 h-6 rounded-full border-2 border-indigo-400"></div>
                             <span class="font-bold text-slate-700">${task.text}</span>
                         </div>
-                        <button onclick="deleteTask(${task.id})" class="text-rose-500 hover:bg-rose-50 p-2 rounded-xl transition-all">
+                        <button onclick="deleteTask('${task.id}')" class="text-rose-500 hover:bg-rose-50 p-2 rounded-xl transition-all">
                             <i data-lucide="trash-2" size="20"></i>
                         </button>
                     </div>
@@ -354,58 +516,51 @@
 
         function renderCourses() {
             const coursesData = [
-                { 
-                    id: 'w7xZl0N9ey8', 
-                    title: 'تطوير الويب الشامل', 
-                    tag: 'برمجة', 
-                    color: 'indigo', 
-                    img: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=600' 
-                },
-                { 
-                    id: '2Z2r71d1uDI', 
-                    title: 'الذكاء الاصطناعي', 
-                    tag: 'تقنية', 
-                    color: 'emerald', 
-                    img: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=600' 
-                },
-                { 
-                    id: 'MJDPFYe_0g0', // تم تحديث الفيديو هنا
-                    title: 'UI Design من الصفر', 
-                    tag: 'تصميم', 
-                    color: 'rose', 
-                    img: 'https://img.youtube.com/vi/MJDPFYe_0g0/maxresdefault.jpg' // صورة الفيديو من يوتيوب
-                }
+                { id: 'w7xZl0N9ey8', title: 'تطوير الويب الشامل', tag: 'برمجة', color: 'indigo', img: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=600' },
+                { id: '2Z2r71d1uDI', title: 'الذكاء الاصطناعي', tag: 'تقنية', color: 'emerald', img: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=600' },
+                { id: 'MJDPFYe_0g0', title: 'UI Design من الصفر', tag: 'تصميم', color: 'rose', img: 'https://img.youtube.com/vi/MJDPFYe_0g0/maxresdefault.jpg' }
             ];
 
             const grid = document.getElementById('courses-grid');
-            grid.innerHTML = coursesData.map(c => `
-                <div class="glass-card overflow-hidden hover:-translate-y-2 transition-all duration-300">
-                    <div class="relative h-48 overflow-hidden">
-                        <img src="${c.img}" class="w-full h-full object-cover transition-transform duration-500 hover:scale-110" alt="${c.title}">
+            if (grid) {
+                grid.innerHTML = coursesData.map(c => `
+                    <div class="glass-card overflow-hidden hover:-translate-y-2 transition-all duration-300">
+                        <div class="relative h-48 overflow-hidden">
+                            <img src="${c.img}" class="w-full h-full object-cover transition-transform duration-500 hover:scale-110" alt="${c.title}">
+                        </div>
+                        <div class="p-6">
+                            <span class="text-[10px] font-black text-${c.color}-600 uppercase bg-${c.color}-50 px-3 py-1 rounded-full border border-${c.color}-100">${c.tag}</span>
+                            <h3 class="font-black text-lg mt-4 mb-4 text-slate-800">${c.title}</h3>
+                            <button onclick="openVideo('${c.id}', '${c.title}')" class="w-full bg-slate-900 text-white py-3.5 rounded-xl font-black flex items-center justify-center gap-2 hover:bg-indigo-600 transition-all shadow-lg hover:shadow-indigo-200">
+                                <i data-lucide="play" size="18" fill="currentColor"></i> ابدأ الدرس الآن
+                            </button>
+                        </div>
                     </div>
-                    <div class="p-6">
-                        <span class="text-[10px] font-black text-${c.color}-600 uppercase bg-${c.color}-50 px-3 py-1 rounded-full border border-${c.color}-100">${c.tag}</span>
-                        <h3 class="font-black text-lg mt-4 mb-4 text-slate-800">${c.title}</h3>
-                        <button onclick="openVideo('${c.id}', '${c.title}')" class="w-full bg-slate-900 text-white py-3.5 rounded-xl font-black flex items-center justify-center gap-2 hover:bg-indigo-600 transition-all shadow-lg hover:shadow-indigo-200">
-                            <i data-lucide="play" size="18" fill="currentColor"></i> ابدأ الدرس الآن
-                        </button>
-                    </div>
-                </div>
-            `).join('');
+                `).join('');
+            }
             lucide.createIcons();
         }
 
-        function openVideo(id, title) {
-            const modal = document.getElementById('video-modal');
-            const container = document.getElementById('video-frame-container');
-            document.getElementById('modal-title').innerText = title;
-            container.innerHTML = `<iframe src="https://www.youtube.com/embed/${id}?autoplay=1" frameborder="0" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
-            modal.style.display = 'flex';
-        }
+        if (auth) {
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    currentUser = user;
+                    const userDocRef = doc(db, 'artifacts', appId, 'users', user.uid, 'settings', 'profile');
+                    const userDoc = await getDoc(userDocRef);
+                    
+                    if (userDoc.exists()) {
+                        initAppUI(userDoc.data().name, userDoc.data().role || 'student');
+                    }
 
-        function closeVideo() {
-            document.getElementById('video-modal').style.display = 'none';
-            document.getElementById('video-frame-container').innerHTML = '';
+                    const tasksCol = collection(db, 'artifacts', appId, 'users', user.uid, 'tasks');
+                    onSnapshot(tasksCol, (snapshot) => {
+                        tasks = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                        tasks.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+                        renderTasks();
+                    }, (err) => console.error(err));
+
+                }
+            });
         }
 
         window.onload = () => {
